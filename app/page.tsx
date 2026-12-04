@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SEED_CRM, SEED_EMAILS } from "@/lib/data";
 import type { AgentResult, Draft, Email, Lead, Step } from "@/lib/types";
+import { getRunner } from "@/lib/runner";
 
 type Tab = "approvals" | "escalations" | "crm";
 
@@ -56,20 +57,14 @@ export default function Page() {
   const [composeOpen, setComposeOpen] = useState(false);
 
   useEffect(() => {
-    fetch("/api/agent").then((r) => r.json()).then((d) => setMode(d.mode)).catch(() => {});
+    getRunner().mode().then(setMode).catch(() => {});
   }, []);
 
   async function process(email: Email, currentCrm: Lead[]): Promise<Lead[]> {
     setBusy(email.id);
     setSelected(email.id);
     try {
-      const res = await fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, crm: currentCrm }),
-      });
-      const data: AgentResult = await res.json();
-      if (!res.ok) throw new Error((data as any).error || `Request failed (${res.status})`);
+      const data: AgentResult = await getRunner().run({ email, crm: currentCrm });
       setResults((r) => ({ ...r, [email.id]: data }));
       if (data.draft) setDrafts((d) => ({ ...d, [email.id]: data.draft! }));
       if (!data.error) {

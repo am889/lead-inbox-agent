@@ -39,6 +39,10 @@ The API is stateless. The browser sends the email and the current CRM, and gets 
 
 **Simulation mode:** with no API key set, a rules-based stand-in calls the same tools, so anyone can try the app for free. Set `ANTHROPIC_API_KEY` to run the real agent.
 
+## Demo page version
+
+`npm run build:demo` builds the whole app into one HTML file (`dist/index.html`) that runs the same agent through Claude in the browser on claude.ai (see `standalone/`), and falls back to simulation elsewhere.
+
 ## Stack
 
 Next.js 15 (App Router) · TypeScript · Anthropic SDK (Claude tool use) · deploys on Vercel
