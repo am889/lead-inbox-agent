@@ -39,6 +39,15 @@ export async function POST(req: Request) {
 
   body.settings = normalizeSettings(body.settings);
 
+  // A visitor can bring their own key: used for this request only, never stored or logged.
+  const userKey = req.headers.get("x-user-api-key")?.trim();
+  if (userKey) {
+    if (!/^sk-ant-[\w-]{20,}$/.test(userKey)) {
+      return NextResponse.json({ error: "That does not look like an Anthropic API key (it starts with sk-ant-)." }, { status: 400 });
+    }
+    return NextResponse.json(await runAgent(body, userKey));
+  }
+
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json(simulateAgent(body));
 
@@ -46,5 +55,7 @@ export async function POST(req: Request) {
   if (!allowed(ip)) {
     return NextResponse.json({ error: "Demo limit reached for this hour. Try again later." }, { status: 429 });
   }
-  return NextResponse.json(await runAgent(body, key));
+  // If the owner's key fails (no credit, revoked), the demo keeps working in simulation.
+  const result = await runAgent(body, key);
+  return NextResponse.json(result.error ? simulateAgent(body) : result);
 }

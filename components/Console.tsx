@@ -61,8 +61,11 @@ export default function Console({ onBack }: { onBack: () => void }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [notice, setNotice] = useState<string | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [hasKey, setHasKey] = useState(false);
 
   useEffect(() => {
+    setHasKey(!!getRunner().getKey?.());
     getRunner().mode().then(setMode).catch(() => {});
     try {
       const saved = localStorage.getItem("agent-settings");
@@ -75,6 +78,7 @@ export default function Console({ onBack }: { onBack: () => void }) {
     setSelected(email.id);
     try {
       const data: AgentResult = await getRunner().run({ email, crm: currentCrm, settings });
+      if (data.mode) setMode(data.mode);
       setResults((r) => ({ ...r, [email.id]: data }));
       if (data.draft) setDrafts((d) => ({ ...d, [email.id]: data.draft! }));
       if (!data.error) {
@@ -160,8 +164,11 @@ export default function Console({ onBack }: { onBack: () => void }) {
         <div className="actions">
           {mode && (
             <span className={`mode ${mode}`} title={mode === "simulation" ? "No API key set: a rules-based stand-in runs the same tools" : "Running on Claude"}>
-              <i />{mode === "live" ? "Live: Claude" : "Simulation mode"}
+              <i />{mode === "live" ? (hasKey ? "Live: your key" : "Live: Claude") : "Simulation mode"}
             </span>
+          )}
+          {getRunner().setKey && (
+            <button className="btn" onClick={() => setKeyOpen(true)} disabled={!!busy}>{hasKey ? "Your Claude key ✓" : "Use your Claude key"}</button>
           )}
           <button className="btn" onClick={() => setSettingsOpen(true)} disabled={!!busy}>Settings</button>
           <button className="btn" onClick={() => setComposeOpen(true)} disabled={!!busy}>Test your own email</button>
@@ -325,7 +332,48 @@ export default function Console({ onBack }: { onBack: () => void }) {
       </footer>
 
       {settingsOpen && <SettingsModal initial={settings} today={new Date().toDateString()} onClose={() => setSettingsOpen(false)} onSave={saveSettings} />}
+      {keyOpen && (
+        <KeyModal
+          has={hasKey}
+          onClose={() => setKeyOpen(false)}
+          onSave={(k) => {
+            const r = getRunner();
+            r.setKey?.(k);
+            setHasKey(!!k);
+            setKeyOpen(false);
+            setResults({}); setDrafts({}); setCrm(SEED_CRM);
+            setMode(k ? "live" : null);
+            r.mode().then(setMode).catch(() => {});
+            setNotice(k ? "Your key is set for this browser tab. Click \"Run agent on inbox\" to run the real Claude agent." : "Key removed. Back to the free simulation.");
+          }}
+        />
+      )}
       {composeOpen && <Compose onClose={() => setComposeOpen(false)} onSubmit={addEmail} />}
+    </div>
+  );
+}
+
+function KeyModal({ has, onClose, onSave }: { has: boolean; onClose: () => void; onSave: (k: string | null) => void }) {
+  const [k, setK] = useState("");
+  const ok = /^sk-ant-[\w-]{20,}$/.test(k.trim());
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h3>Run it with your own Claude key</h3>
+        <p className="hint" style={{ marginTop: -4, lineHeight: 1.6 }}>
+          By default this demo runs a free rules-based simulation. Paste your Anthropic API key to run the real Claude agent instead.
+          The key stays in this browser tab (cleared when you close it), is sent only to run your requests, and is never saved or logged.
+          Each full run of the 10 emails costs a few cents on your account.
+        </p>
+        <label>Anthropic API key</label>
+        <input type="password" autoComplete="off" placeholder="sk-ant-..." value={k} onChange={(e) => setK(e.target.value)} />
+        <div className="btns">
+          {has && <button className="btn danger" onClick={() => onSave(null)}>Remove key</button>}
+          <span style={{ flex: 1 }} />
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" disabled={!ok} onClick={() => onSave(k.trim())}>Use this key</button>
+        </div>
+      </div>
     </div>
   );
 }
