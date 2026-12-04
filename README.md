@@ -13,6 +13,10 @@ Instructions hidden inside an email are treated as data, not commands. The demo 
 
 ![screenshot](docs/screenshot.png)
 
+## Controlling the agent (no code)
+
+Click **Settings** in the app to change the company, ideal customer, services, minimum budget, timeline, reply tone, reply length and extra rules (one per line, e.g. "Never mention competitors"). Save, then run the agent again to see the difference. The panel also shows the exact instructions the agent receives. Settings are stored in the browser and sent with each request, so one deployment can be tuned live to any prospect's business.
+
 ## How it works
 
 ```
@@ -52,7 +56,9 @@ Next.js 15 (App Router) · TypeScript · Anthropic SDK (Claude tool use) · depl
 | `lib/agent.ts` | System prompt and the Claude tool-calling loop |
 | `lib/tools.ts` | Tool definitions and their implementations |
 | `lib/simulate.ts` | Rules-based stand-in used when no API key is set |
-| `lib/data.ts` | Demo company, ideal customer profile, inbox and CRM |
+| `lib/settings.ts` | Default settings and how they are cleaned and turned into the ideal customer profile |
+| `lib/prompt.ts` | The agent's instructions, built from the settings |
+| `lib/data.ts` | Demo inbox, starting CRM and the fake calendar |
 | `app/api/agent/route.ts` | API route with validation and rate limiting |
 | `app/page.tsx` | Inbox, agent trace, approval queue, escalations, CRM |
 

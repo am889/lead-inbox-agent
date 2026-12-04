@@ -1,30 +1,5 @@
 import type { Email, Lead } from "./types";
 
-// Fictional company the agent works for. Change this to fit a client demo.
-export const COMPANY = {
-  name: "Brightline Studio",
-  what: "a web and mobile product studio with teams in Cairo and Dubai",
-  senderName: "Ali",
-  senderTitle: "Partnerships, Brightline Studio",
-  careersUrl: "brightline.studio/careers",
-};
-
-export const ICP = {
-  idealCustomer:
-    "B2B or consumer companies with 20 to 500 employees, mainly fintech, e-commerce, healthcare and logistics, in Egypt or the GCC",
-  services: ["Mobile apps (iOS/Android)", "Web platforms", "E-commerce builds", "Product design and UX"],
-  minimumBudgetUsd: 15000,
-  goodTimeline: "Wants to start within 3 months",
-  decisionMakers: ["Founder", "CEO", "CTO", "Head of Product", "Product Manager", "Marketing Director", "COO"],
-  scoringGuide: {
-    "70-100 (hot)": "Clear need that matches our services, budget at or above minimum, start within 3 months, sender can decide",
-    "40-69 (warm)": "Good fit but budget or timeline unknown or later",
-    "10-39 (cold)": "Weak fit: small budget, vague need, or far timeline",
-    "0-9 (unqualified)": "Not a buyer: job seekers, vendors pitching services, students, spam",
-  },
-  disqualifiers: ["Job or internship requests", "Agencies or vendors selling to us", "Budget far below minimum", "Spam or link offers"],
-};
-
 export const SEED_CRM: Lead[] = [
   {
     email: "nour.hassan@farahpay.com",

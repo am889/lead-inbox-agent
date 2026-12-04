@@ -9,7 +9,7 @@ export async function runAgent(req: AgentRequest, apiKey: string): Promise<Agent
   const started = Date.now();
   const model = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
   const client = new Anthropic({ apiKey });
-  const ctx: RunContext = { email: req.email, crm: [...req.crm] };
+  const ctx: RunContext = { email: req.email, crm: [...req.crm], settings: req.settings };
   const steps: Step[] = [];
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: emailAsUserMessage(req.email) }];
   const today = new Date(req.email.receivedAt).toDateString();
@@ -19,7 +19,7 @@ export async function runAgent(req: AgentRequest, apiKey: string): Promise<Agent
       const res = await client.messages.create({
         model,
         max_tokens: 1500,
-        system: systemPrompt(today),
+        system: systemPrompt(today, req.settings),
         tools: TOOLS,
         messages,
       });

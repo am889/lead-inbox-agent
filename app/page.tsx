@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SEED_CRM, SEED_EMAILS } from "@/lib/data";
-import type { AgentResult, Draft, Email, Lead, Step } from "@/lib/types";
+import { DEFAULT_SETTINGS, normalizeSettings } from "@/lib/settings";
+import { systemPrompt } from "@/lib/prompt";
+import type { AgentResult, Draft, Email, Lead, Settings, Step } from "@/lib/types";
 import { getRunner } from "@/lib/runner";
 
 type Tab = "approvals" | "escalations" | "crm";
@@ -55,16 +57,23 @@ export default function Page() {
   const [tab, setTab] = useState<Tab>("approvals");
   const [mode, setMode] = useState<"live" | "simulation" | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     getRunner().mode().then(setMode).catch(() => {});
+    try {
+      const saved = localStorage.getItem("agent-settings");
+      if (saved) setSettings(normalizeSettings(JSON.parse(saved)));
+    } catch {}
   }, []);
 
   async function process(email: Email, currentCrm: Lead[]): Promise<Lead[]> {
     setBusy(email.id);
     setSelected(email.id);
     try {
-      const data: AgentResult = await getRunner().run({ email, crm: currentCrm });
+      const data: AgentResult = await getRunner().run({ email, crm: currentCrm, settings });
       setResults((r) => ({ ...r, [email.id]: data }));
       if (data.draft) setDrafts((d) => ({ ...d, [email.id]: data.draft! }));
       if (!data.error) {
@@ -100,6 +109,19 @@ export default function Page() {
     setSelected(SEED_EMAILS[0].id);
   }
 
+  function saveSettings(next: Settings) {
+    const clean = normalizeSettings(next);
+    setSettings(clean);
+    try {
+      localStorage.setItem("agent-settings", JSON.stringify(clean));
+    } catch {}
+    setResults({});
+    setDrafts({});
+    setCrm(SEED_CRM);
+    setSettingsOpen(false);
+    setNotice("Settings saved. Previous results were cleared: click \"Run agent on inbox\" to see how the agent behaves now.");
+  }
+
   function addEmail(e: Email) {
     setEmails((list) => [e, ...list]);
     setComposeOpen(false);
@@ -130,7 +152,7 @@ export default function Page() {
         <div className="title">
           <h1>Lead &amp; Inbox Agent</h1>
           <p>
-            An AI agent for a fictional studio&apos;s sales inbox. It checks the CRM, qualifies and scores leads,
+            An AI agent for the sales inbox of {settings.companyName} (a fictional company; change it in Settings). It checks the CRM, qualifies and scores leads,
             offers real calendar slots, routes customer issues, ignores spam and prompt injection, and drafts replies in
             English or Arabic. Nothing is sent without human approval.
           </p>
@@ -141,6 +163,7 @@ export default function Page() {
               {mode === "live" ? "Live: Claude" : "Simulation mode"}
             </span>
           )}
+          <button className="btn" onClick={() => setSettingsOpen(true)} disabled={!!busy}>Settings</button>
           <button className="btn" onClick={() => setComposeOpen(true)} disabled={!!busy}>Test your own email</button>
           <button className="btn" onClick={reset} disabled={!!busy}>Reset</button>
           <button className="btn primary" onClick={processAll} disabled={!!busy || runningAll}>
@@ -148,6 +171,13 @@ export default function Page() {
           </button>
         </div>
       </header>
+
+      {notice && (
+        <div className="outcome" style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", gap: 12 }}>
+          <span>{notice}</span>
+          <button className="btn small" onClick={() => setNotice(null)}>Dismiss</button>
+        </div>
+      )}
 
       <section className="metrics">
         <div className="metric"><div className="v">{stats.processed}/{emails.length}</div><div className="l">Emails handled</div></div>
@@ -294,6 +324,7 @@ export default function Page() {
         Demo data only: the company, people and emails are fictional. Approving a draft does not send anything.
       </footer>
 
+      {settingsOpen && <SettingsModal initial={settings} today={new Date().toDateString()} onClose={() => setSettingsOpen(false)} onSave={saveSettings} />}
       {composeOpen && <Compose onClose={() => setComposeOpen(false)} onSubmit={addEmail} />}
     </div>
   );
@@ -333,6 +364,79 @@ function Compose({ onClose, onSubmit }: { onClose: () => void; onSubmit: (e: Ema
           >
             Send to agent
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SettingsModal({ initial, today, onClose, onSave }: { initial: Settings; today: string; onClose: () => void; onSave: (s: Settings) => void }) {
+  const [v, setV] = useState<Settings>(initial);
+  const set = <K extends keyof Settings>(k: K, val: Settings[K]) => setV((p) => ({ ...p, [k]: val }));
+  const text = (k: keyof Settings, label: string, hint?: string) => (
+    <div>
+      <label>{label}</label>
+      <input dir="auto" value={String(v[k])} onChange={(e) => set(k, e.target.value as never)} />
+      {hint && <div className="hint">{hint}</div>}
+    </div>
+  );
+  const area = (k: keyof Settings, label: string, hint?: string, rows = 2) => (
+    <div>
+      <label>{label}</label>
+      <textarea dir="auto" style={{ minHeight: 0 }} rows={rows} value={String(v[k])} onChange={(e) => set(k, e.target.value as never)} />
+      {hint && <div className="hint">{hint}</div>}
+    </div>
+  );
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal wide" onClick={(e) => e.stopPropagation()}>
+        <h3>Agent settings</h3>
+        <p className="hint" style={{ marginTop: -6 }}>Change how the agent behaves, then save and run it again. Settings stay in this browser.</p>
+
+        <div className="sec">Company</div>
+        <div className="row2">
+          {text("companyName", "Company name")}
+          {text("careersUrl", "Careers page (for job seekers)")}
+        </div>
+        {text("whatWeDo", "What the company does (one line)")}
+        <div className="row2">
+          {text("senderName", "Reply signed by")}
+          {text("senderTitle", "Their title")}
+        </div>
+
+        <div className="sec">Who is a good lead</div>
+        {area("idealCustomer", "Ideal customer")}
+        {area("services", "Services offered", "Separate with commas")}
+        {area("decisionMakers", "Decision makers (job titles)", "Separate with commas")}
+        {area("disqualifiers", "Not a fit", "Separate with commas")}
+        <div className="row2">
+          <div>
+            <label>Minimum budget (USD)</label>
+            <input type="number" min={0} value={v.minBudgetUsd} onChange={(e) => set("minBudgetUsd", Number(e.target.value))} />
+          </div>
+          {text("goodTimeline", "Ideal timeline")}
+        </div>
+
+        <div className="sec">How it replies</div>
+        <div className="row2">
+          {text("tone", "Tone", "e.g. Formal and polite, Friendly and casual")}
+          <div>
+            <label>Max words per reply</label>
+            <input type="number" min={30} max={300} value={v.maxWords} onChange={(e) => set("maxWords", Number(e.target.value))} />
+          </div>
+        </div>
+        {area("extraRules", "Extra rules, one per line", "e.g. Never mention competitors. Always offer a free 30-minute audit to warm leads.", 3)}
+
+        <details className="peek">
+          <summary>See the full instructions the agent receives</summary>
+          <pre className="json">{systemPrompt(today, normalizeSettings(v))}</pre>
+        </details>
+
+        <div className="btns">
+          <button className="btn" onClick={() => setV(DEFAULT_SETTINGS)}>Restore defaults</button>
+          <span style={{ flex: 1 }} />
+          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn primary" onClick={() => onSave(v)}>Save settings</button>
         </div>
       </div>
     </div>

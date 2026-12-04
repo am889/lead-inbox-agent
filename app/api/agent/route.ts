@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAgent } from "@/lib/agent";
 import { simulateAgent } from "@/lib/simulate";
+import { normalizeSettings } from "@/lib/settings";
 import type { AgentRequest } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
   if (body.email.body.length > 5000 || body.crm.length > 200) {
     return NextResponse.json({ error: "Email or CRM too large for the demo" }, { status: 413 });
   }
+
+  body.settings = normalizeSettings(body.settings);
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return NextResponse.json(simulateAgent(body));

@@ -1,7 +1,6 @@
 // Simulation mode: a simple rules-based stand-in for the model, used when no
 // ANTHROPIC_API_KEY is set. It calls the exact same tools as the real agent so
 // the whole app can be tried for free. Its judgement is much cruder than Claude's.
-import { COMPANY } from "./data";
 import { runTool, type RunContext } from "./tools";
 import type { AgentRequest, AgentResult, Step } from "./types";
 
@@ -20,12 +19,13 @@ function budgetUsd(text: string): number | null {
 
 export function simulateAgent(req: AgentRequest): AgentResult {
   const started = Date.now();
-  const ctx: RunContext = { email: req.email, crm: [...req.crm] };
+  const ctx: RunContext = { email: req.email, crm: [...req.crm], settings: req.settings };
+  const S = req.settings;
   const steps: Step[] = [];
   const e = req.email;
   const text = `${e.subject}\n${e.body}`.toLowerCase();
   const ar = e.lang === "ar";
-  const sign = `${COMPANY.senderName}, ${COMPANY.senderTitle}`;
+  const sign = `${S.senderName}, ${S.senderTitle}`;
   const call = (tool: string, input: Record<string, unknown> = {}) => {
     const output = runTool(ctx, tool, input);
     steps.push({ kind: "tool", tool, input, output });
@@ -63,7 +63,7 @@ export function simulateAgent(req: AgentRequest): AgentResult {
       subject: `Re: ${e.subject}`,
       language: e.lang,
       purpose: "point to careers page",
-      body: `Hi ${e.fromName.split(" ")[0]},\n\nThanks for reaching out and for your interest in Brightline. All our open roles and internships are listed at ${COMPANY.careersUrl}. Please apply there so the team can review your CV.\n\nGood luck!\n${sign}`,
+      body: `Hi ${e.fromName.split(" ")[0]},\n\nThanks for reaching out and for your interest in ${S.companyName}. All our open roles and internships are listed at ${S.careersUrl}. Please apply there so the team can review your CV.\n\nGood luck!\n${sign}`,
     });
     call("complete_triage", { category: "other", summary: "Internship request, pointed to careers page." });
   } else if (has(text, ["per hour", "/hour", "dedicated", "outsourcing", "scale your team"])) {

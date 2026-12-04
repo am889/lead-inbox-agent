@@ -38,7 +38,7 @@ export const claudeRunner: Runner = {
     if (!sample || forcedSimulation) return simulateAgent(req);
 
     const started = Date.now();
-    const ctx: RunContext = { email: req.email, crm: [...req.crm] };
+    const ctx: RunContext = { email: req.email, crm: [...req.crm], settings: req.settings };
     const steps: Step[] = [];
     const tools = TOOLS.map((t) => ({
       name: t.name,
@@ -51,7 +51,7 @@ export const claudeRunner: Runner = {
       },
     }));
     const today = new Date(req.email.receivedAt).toDateString();
-    const prompt = `${systemPrompt(today)}\n\n${emailAsUserMessage(req.email)}\n\nUse your tools now. When complete_triage is done, reply with one short sentence.`;
+    const prompt = `${systemPrompt(today, req.settings)}\n\n${emailAsUserMessage(req.email)}\n\nUse your tools now. When complete_triage is done, reply with one short sentence.`;
 
     try {
       const res = await sample(prompt, { tools, modelTier: "default", cache: false });

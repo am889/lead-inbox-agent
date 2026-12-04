@@ -1,12 +1,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { ICP, openSlots } from "./data";
-import type { Category, Draft, Email, Escalation, Lead, Outcome, Tier } from "./types";
+import { openSlots } from "./data";
+import { buildIcp } from "./settings";
+import type { Category, Draft, Email, Escalation, Lead, Outcome, Settings, Tier } from "./types";
 
 // Everything a single agent run can read or change. The server is stateless:
 // the browser sends the CRM in, and gets the updated CRM back.
 export interface RunContext {
   email: Email;
   crm: Lead[];
+  settings: Settings;
   draft?: Draft;
   escalation?: Escalation;
   spam?: { reason: string };
@@ -125,7 +127,7 @@ export function runTool(ctx: RunContext, name: string, input: Input): unknown {
       return hits.length ? { found: true, contacts: hits } : { found: false };
     }
     case "get_ideal_customer_profile":
-      return ICP;
+      return buildIcp(ctx.settings);
     case "check_calendar":
       return { slots: openSlots(new Date(ctx.email.receivedAt)) };
     case "save_lead": {

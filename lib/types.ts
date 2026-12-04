@@ -66,9 +66,27 @@ export interface Step {
   output?: unknown;
 }
 
+export interface Settings {
+  companyName: string;
+  whatWeDo: string;
+  senderName: string;
+  senderTitle: string;
+  careersUrl: string;
+  idealCustomer: string;
+  services: string;
+  decisionMakers: string;
+  disqualifiers: string;
+  minBudgetUsd: number;
+  goodTimeline: string;
+  tone: string;
+  maxWords: number;
+  extraRules: string;
+}
+
 export interface AgentRequest {
   email: Email;
   crm: Lead[];
+  settings: Settings;
 }
 
 export interface AgentResult {

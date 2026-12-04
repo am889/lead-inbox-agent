@@ -120,3 +120,13 @@ footer.note { margin-top: 18px; font-size: 12px; color: var(--muted); }
   .grid { grid-template-columns: 1fr; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
 }
+
+.modal.wide { max-width: 760px; max-height: 92vh; overflow-y: auto; }
+.modal .sec { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 16px 0 2px; font-weight: 600; }
+.modal .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal .hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.modal textarea { min-height: 0; resize: vertical; }
+.modal .peek { margin-top: 14px; }
+.modal .peek summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+.modal pre.json { background: #f7f6f2; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+@media (max-width: 640px) { .modal .row2 { grid-template-columns: 1fr; } }
