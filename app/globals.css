@@ -122,7 +122,7 @@ textarea, input { font: inherit; color: inherit; }
 .lfoot { text-align: center; padding: 30px 16px 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); font-family: var(--mono); }
 
 /* ---------- console ---------- */
-.wrap { max-width: 1480px; margin: 0 auto; padding: 22px 24px 40px; animation: rise .5s both; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 22px 24px 40px; animation: rise .5s backwards; }
 header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .back { background: none; border: 0; padding: 0; color: var(--cyan); font-family: var(--mono); font-size: 12px; margin-bottom: 8px; }
 .back:hover { text-shadow: 0 0 10px var(--cyan); }
