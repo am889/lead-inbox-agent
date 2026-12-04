@@ -17,6 +17,22 @@ Instructions hidden inside an email are treated as data, not commands. The demo 
 
 Click **Settings** in the app to change the company, ideal customer, services, minimum budget, timeline, reply tone, reply length and extra rules (one per line, e.g. "Never mention competitors"). Save, then run the agent again to see the difference. The panel also shows the exact instructions the agent receives. Settings are stored in the browser and sent with each request, so one deployment can be tuned live to any prospect's business.
 
+## Connect an email service
+
+The agent never needs a mailbox password. Your email tool hands it one email at a time and gets the decision back as JSON; the tool then creates a **draft** in Gmail or Outlook (or posts to Slack for approval). Nothing is sent automatically.
+
+1. Set `INBOUND_TOKEN` (a long random string) in your hosting environment variables.
+2. In n8n, Zapier or Make: trigger on new Gmail/Outlook mail → HTTP request to the agent → create a draft with the returned reply.
+
+```bash
+curl -X POST https://YOUR-APP.vercel.app/api/inbound \
+  -H "Authorization: Bearer $INBOUND_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"from":"mariam@savvo.app","fromName":"Mariam Fawzy","subject":"Need a partner for our savings app","body":"Budget $40-60k, start in January..."}'
+```
+
+Response: `category`, `summary`, `lead` (score, tier, reasons), `draft` (to, subject, body, language), `escalation`, `spam`. Postmark's inbound format (`From`, `FromName`, `Subject`, `TextBody`) is accepted too, so a forwarding address works. A direct "Connect Gmail" OAuth button is a per-client build (Google Cloud project, consent screen, storage for contacts).
+
 ## How it works
 
 ```
